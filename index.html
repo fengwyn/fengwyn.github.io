@@ -43,9 +43,9 @@
       [data-pin] [data-ln]>span:last-child{flex:1 1 100%!important;}
     }
   </style>
-  <script src="orbit.js?v=8"></script>
+  <script src="orbit.js?v=9"></script>
   <script src="diagrams.js?v=1"></script>
-  <script src="watcher.js?v=1"></script>
+  <script src="watcher.js?v=2"></script>
 </helmet>
 <div ref="{{ rootRef }}" style="position:relative;min-height:100vh;background:#000;color:#A8B4F5;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:clamp(12px,0.95vw,14px);line-height:1.7;">
   <div ref="{{ skyRef }}" aria-hidden="true" style="position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:0.75;">
@@ -626,6 +626,7 @@ class Component extends DCLogic {
     const c = this.watchCanvasRef.current, sky = this.skyRef.current;
     if (c) c.style.opacity = '0';
     if (sky) sky.style.opacity = '0.75';
+    if (this.bg && this.bg.hold) this.bg.hold(false);
   }
   syncBg() {
     const want = this.props.backgroundStars !== false;
@@ -1044,6 +1045,9 @@ class Component extends DCLogic {
     // Quantise to 2% steps: writing opacity on a fixed, full-viewport layer every
     // scroll frame forces the compositor to redo it even where the value is pinned.
     const q = Math.round(v * 50) / 50;
+    // Once the crossfade is complete the starfield sits at opacity 0 behind the
+    // watcher; stop drawing it there rather than spend main-thread time on it.
+    if (this.bg && this.bg.hold) this.bg.hold(q >= 1);
     if (q === this.hv) return;
     this.hv = q;
     c.style.opacity = String(q);
