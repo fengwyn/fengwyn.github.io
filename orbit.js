@@ -109,7 +109,7 @@
       const loop = (now) => {
         if (this.dead) return;
         this.raf = requestAnimationFrame(loop);
-        if (!this.vis) return;
+        if (!this.vis || this.held) return;
         const t = Math.max(0, (now - this.t0) / 1000);
         if (t - this.last < (this.reduced ? 0.6 : 1 / 30)) return;
         this.last = t; this.frame(t);
@@ -117,6 +117,9 @@
       this.raf = requestAnimationFrame(loop);
     }
     destroy() { this.dead = true; cancelAnimationFrame(this.raf); if (this.ro) this.ro.disconnect(); if (this.io) this.io.disconnect(); }
+    // Lets the host stop drawing while the canvas is hidden in a way the
+    // IntersectionObserver can't see, e.g. a fixed layer faded to opacity 0.
+    hold(on) { this.held = !!on; }
     setSat(x, y) { this.satCss = x == null ? null : { x, y }; }
     setGap(g) { this.gap = g || 32; if (this.t0) this.nextBurst = Math.min(this.nextBurst, (performance.now() - this.t0) / 1000 + this.gap); }
     setHex(h) { if (h) this.hex = h.replace(/[^0-9A-Fa-f]/g, '').toUpperCase(); }

@@ -3,7 +3,7 @@
 
    Extracted from Watcher/WatcherBanner.dc.html so index.html and the standalone
    preview share one copy. The drawing is unchanged; only prop/ref access differs,
-   plus an IntersectionObserver so the per-pixel loop idles while off screen. */
+   plus an IntersectionObserver so the loop stops entirely while off screen. */
 (() => {
   const PAL = {
     'Cobalt': ['#000000', '#1f3bff', '#e8e2cf', '#e8e2cf', '#1f3bff', '#e8e2cf', '#1f3bff', '#e0303a', '#6e0f17'],
@@ -21,14 +21,29 @@
       this.vis = true;
       this.onPtr = (e) => { this.ptr.x = e.clientX; this.ptr.y = e.clientY; this.ptr.t = this.t; };
       window.addEventListener('pointermove', this.onPtr, { passive: true });
-      // the per-pixel loop is expensive; idle it whenever the scene is off screen
+      this.loop = (now) => {
+        if (this.dead || !this.vis) { this.raf = 0; return; }
+        this.raf = requestAnimationFrame(this.loop);
+        this.frame(now);
+      };
+      // The per-pixel loop is expensive, so it stops completely while the scene is
+      // off screen. One callback can carry several entries for the same element,
+      // oldest first (it came into range and left again before the callback ran),
+      // so only the last one is current. Reading es[0] could leave the scene
+      // "visible" and drawing at 30 fps behind the rest of the page.
       if (window.IntersectionObserver && this.wrap) {
-        this.io = new IntersectionObserver((es) => { this.vis = es[0].isIntersecting; }, { rootMargin: '240px' });
+        this.io = new IntersectionObserver((es) => this.setVis(es[es.length - 1].isIntersecting), { rootMargin: '240px' });
         this.io.observe(this.wrap);
       }
       this.setup();
-      const loop = (now) => { this.raf = requestAnimationFrame(loop); this.frame(now); };
-      this.raf = requestAnimationFrame(loop);
+      this.raf = requestAnimationFrame(this.loop);
+    }
+    setVis(v) {
+      this.vis = v;
+      if (!v || this.raf || this.dead) return;
+      // Hidden time never advanced the scene; make the first frame back a zero step.
+      this.last = Infinity;
+      this.raf = requestAnimationFrame(this.loop);
     }
     setOpts(o) {
       const prev = this.o.resolution;
@@ -37,7 +52,7 @@
     }
     destroy() {
       this.dead = true;
-      cancelAnimationFrame(this.raf);
+      cancelAnimationFrame(this.raf); this.raf = 0;
       window.removeEventListener('pointermove', this.onPtr);
       if (this.io) this.io.disconnect();
     }
@@ -55,6 +70,7 @@
       this.bl = { next: t + 2.5 + Math.random() * 3, start: -9, dur: 0.2 };
       this.gl = { next: t + 1.6, active: false, end: 0, nextStep: 0, ops: [], eyeDx: 0, dyaw: 0, dpitch: 0, pupilScale: 1, ghost: null, phiJ: 0 };
       this.parts = []; this.emitAcc = 0; this._palName = null; this.lastDraw = 0;
+      this.bd = new Uint8Array(N); this.bdTs = NaN;
     }
 
     fit() {
@@ -265,14 +281,21 @@
 
     draw() {
       const W = this.W, H = this.H, buf = this.buf, t = this.t, ts = Math.floor(t * 10) / 10;
-      buf.set(this.base);
-      const L = this.fgL, fv = this.fgV, lo = this.fgLo, hi = this.fgHi, ph = this.fgPh;
-      for (let j = 0; j < L.length; j++) { const i = L[j], v = fv[i] + 0.035 * Math.sin(ts * 1.4 + ph[i]); buf[i] = v > hi[i] ? 2 : v > lo[i] ? 1 : 0; }
-      for (const st of this.stars) {
-        if (Math.sin(ts * st[5] + st[4]) < -0.86) continue;
-        const i = st[1] * W + st[0]; buf[i] = st[2];
-        if (st[3]) { buf[i + 1] = st[2]; if (st[1] + 1 < H) { buf[i + W] = st[2]; buf[i + W + 1] = st[2]; } }
+      // The ground shimmer and the star twinkle are stepped at 10 Hz (ts), but the
+      // scene draws at ~30 Hz: build that layer once per step and copy it after.
+      if (ts !== this.bdTs) {
+        const bd = this.bd;
+        bd.set(this.base);
+        const L = this.fgL, fv = this.fgV, lo = this.fgLo, hi = this.fgHi, ph = this.fgPh;
+        for (let j = 0; j < L.length; j++) { const i = L[j], v = fv[i] + 0.035 * Math.sin(ts * 1.4 + ph[i]); bd[i] = v > hi[i] ? 2 : v > lo[i] ? 1 : 0; }
+        for (const st of this.stars) {
+          if (Math.sin(ts * st[5] + st[4]) < -0.86) continue;
+          const i = st[1] * W + st[0]; bd[i] = st[2];
+          if (st[3]) { bd[i + 1] = st[2]; if (st[1] + 1 < H) { bd[i + W] = st[2]; bd[i + W + 1] = st[2]; } }
+        }
+        this.bdTs = ts;
       }
+      buf.set(this.bd);
       const blink = ((t * 10) | 0) & 1;
       for (const p of this.parts) {
         const x = Math.floor(p.x), y = Math.floor(p.y);
