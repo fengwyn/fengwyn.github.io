@@ -43,7 +43,7 @@
       [data-pin] [data-ln]>span:last-child{flex:1 1 100%!important;}
     }
   </style>
-  <script src="orbit.js?v=9"></script>
+  <script src="orbit.js?v=10"></script>
   <script src="diagrams.js?v=1"></script>
   <script src="watcher.js?v=2"></script>
 </helmet>
@@ -591,12 +591,14 @@ class Component extends DCLogic {
   gap() { const g = Number(this.props.glitchEvery); return g > 0 ? g : 32; }
 
   startArt() {
+    // The boot starts dark: the Earth and the background stars light up about 2 s
+    // in, once the log is already running. That pause is part of the boot sequence
+    // (it used to come from polling 40 times for a creed.js that never shipped),
+    // so it is kept explicitly here.
     let n = 0;
     const go = () => {
       if (this.dead) return;
-      // No longer waits on CREED_HEX: creed.js is not in the repo, so that guard
-      // just stalled the hero art 2 s on every load. orbit.js has its own fallback.
-      if (!window.OrbitArt || !this.canvasRef.current) { if (n++ < 60) this.artT = setTimeout(go, 50); return; }
+      if (n < 40 || !window.OrbitArt || !this.canvasRef.current) { if (n++ < 100) this.artT = setTimeout(go, 50); return; }
       this.art = window.OrbitArt.create(this.canvasRef.current, { mood: 'intercept', gap: this.gap(), hex: window.CREED_HEX, onFrame: (f) => this.place(f), onBurst: (on, info) => this.burst(on, info) });
       this.syncBg();
       this.anchor();
