@@ -111,7 +111,10 @@
         this.raf = requestAnimationFrame(loop);
         if (!this.vis || this.held) return;
         const t = Math.max(0, (now - this.t0) / 1000);
-        if (t - this.last < (this.reduced ? 0.6 : 1 / 30)) return;
+        // ~30 fps, with the same 31 ms gate as watcher.js. Gating at exactly 1/30 s
+        // sat right on the edge of two 60 Hz frames (33.3 ms), so frame-time jitter
+        // turned most steps into three frames: an uneven ~22 fps of 33/50 ms frames.
+        if (t - this.last < (this.reduced ? 0.6 : 0.031)) return;
         this.last = t; this.frame(t);
       };
       this.raf = requestAnimationFrame(loop);
