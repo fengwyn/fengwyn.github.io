@@ -111,12 +111,23 @@
         this.raf = requestAnimationFrame(loop);
         if (!this.vis) return;
         const t = Math.max(0, (now - this.t0) / 1000);
-        if (t - this.last < (this.reduced ? 0.6 : 1 / 30)) return;
+        // Held (see hold()): stop once a fully lit frame is on the canvas, so it is
+        // never left blank or half faded in underneath whatever covers it.
+        if (this.held && this.last >= 1.6) return;
+        // ~30 fps. The gate is 31 ms, not 1/30 s: 60 and 120 Hz displays deliver
+        // frames 33.3 ms apart, right on that edge, and Firefox's frame times
+        // jitter around it (16.1 / 17.1 ms), so most steps slipped to a third
+        // frame: an uneven ~20 fps mix of 33 and 50 ms frames, read as choppy.
+        if (t - this.last < (this.reduced ? 0.6 : 0.031)) return;
         this.last = t; this.frame(t);
       };
       this.raf = requestAnimationFrame(loop);
     }
     destroy() { this.dead = true; cancelAnimationFrame(this.raf); if (this.ro) this.ro.disconnect(); if (this.io) this.io.disconnect(); }
+    // Lets the host skip drawing while the canvas is completely covered by something
+    // opaque, which the IntersectionObserver can't see (the fixed starfield sits
+    // under the full-height hero at the top of the page).
+    hold(on) { this.held = !!on; }
     setSat(x, y) { this.satCss = x == null ? null : { x, y }; }
     setGap(g) { this.gap = g || 32; if (this.t0) this.nextBurst = Math.min(this.nextBurst, (performance.now() - this.t0) / 1000 + this.gap); }
     setHex(h) { if (h) this.hex = h.replace(/[^0-9A-Fa-f]/g, '').toUpperCase(); }

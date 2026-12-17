@@ -31,7 +31,7 @@
     }
   </style>
   <script src="creed.js"></script>
-  <script src="orbit.js?v=8"></script>
+  <script src="orbit.js?v=11"></script>
   <script src="diagrams.js?v=1"></script>
 </helmet>
 <div ref="{{ rootRef }}" style="position:relative;min-height:100vh;background:#000;color:#A8B4F5;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:clamp(12px,0.95vw,14px);line-height:1.7;">
@@ -80,7 +80,10 @@
     </header>
 
     <div class="fw-stage" style="position:relative;z-index:2;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:8px clamp(14px,4vw,48px) clamp(150px,31vh,330px);">
-      <div ref="{{ winRef }}" class="fw-term" style="width:min(100%,700px);max-height:50%;min-height:0;box-sizing:border-box;display:flex;flex-direction:column;border:1px solid #1F3BFF;background:rgba(0,0,0,0.9);">
+      <!-- No inherited black outline in here: on the 90% black panel it can't be seen,
+           but Firefox redraws every outlined glyph each time the Earth canvas behind
+           it ticks (30 times a second): about an eighth of its render work. -->
+      <div ref="{{ winRef }}" class="fw-term" style="width:min(100%,700px);max-height:50%;min-height:0;box-sizing:border-box;display:flex;flex-direction:column;border:1px solid #1F3BFF;background:rgba(0,0,0,0.9);text-shadow:none;">
         <div style="flex:none;display:flex;justify-content:space-between;gap:12px;padding:6px 12px;background:#1F3BFF;color:#E8E2CF;font-size:12px;letter-spacing:0.08em;text-shadow:none;">
           <span data-tok="">fengwyn@fw2: ~</span>
           <span>tty0 · downlink</span>
@@ -577,8 +580,14 @@ class Component extends DCLogic {
   }
   syncBg() {
     const want = this.props.backgroundStars !== false;
-    if (want && !this.bg && window.OrbitArt && this.bgRef.current) this.bg = window.OrbitArt.create(this.bgRef.current, { mood: 'calm', earth: false });
+    if (want && !this.bg && window.OrbitArt && this.bgRef.current) { this.bg = window.OrbitArt.create(this.bgRef.current, { mood: 'calm', earth: false }); this.holdBg(); }
     if (!want && this.bg) { this.bg.destroy(); this.bg = null; const c = this.bgRef.current; if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height); }
+  }
+  // While the full-height hero (opaque black) fills the viewport, the fixed starfield
+  // behind it can't be seen at all, so it stops drawing until a scroll uncovers it.
+  holdBg() {
+    const hero = this.heroRef.current;
+    if (this.bg && this.bg.hold && hero) this.bg.hold(hero.getBoundingClientRect().bottom >= window.innerHeight);
   }
   anchor() {
     const hero = this.heroRef.current, win = this.winRef.current;
@@ -970,6 +979,7 @@ class Component extends DCLogic {
     const vh = window.innerHeight, hb = hero.getBoundingClientRect(), line = vh * 0.42;
     const nav = this.navRef.current;
     if (nav) nav.style.transform = hb.bottom < 60 ? 'translateY(0)' : 'translateY(-110%)';
+    this.holdBg();
     let act = null;
     this.secs.forEach((s) => {
       const r = s.getBoundingClientRect();
