@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FENGWYN · the watcher</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<script>
+// Same non-blocking webfont load as Sanctuary.dc.html: media=print until loaded.
+(function () {
+  var l = document.createElement('link');
+  l.rel = 'stylesheet'; l.media = 'print';
+  l.href = 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap';
+  l.onload = function () { this.media = 'all'; };
+  document.head.appendChild(l);
+})();
+</script>
+<style>
+  html,body{margin:0;padding:0;background:#000;color:#A8B4F5;}
+  body{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:clamp(12px,0.95vw,14px);line-height:1.7;}
+  a{color:#A8B4F5;text-decoration:none;} a:hover{color:#E8E2CF;}
+  ::selection{background:#1F3BFF;color:#E8E2CF;}
+  main{min-height:100vh;display:flex;flex-direction:column;justify-content:center;}
+  .scene{position:relative;width:100%;aspect-ratio:43/18;min-height:min(54vh,430px);overflow:hidden;background:#000;}
+  .scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;image-rendering:pixelated;opacity:0;transition:opacity 1.2s ease-out;}
+  .scene .fade{position:absolute;left:0;right:0;bottom:0;height:15%;background:linear-gradient(rgba(0,0,0,0),#000);pointer-events:none;}
+  footer{box-sizing:border-box;width:100%;max-width:1100px;margin:0 auto;padding:clamp(26px,5vh,48px) clamp(20px,5vw,72px) clamp(40px,8vh,80px);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;font-size:12px;letter-spacing:0.06em;color:#6a74b0;}
+  @media (prefers-reduced-motion: reduce){.scene canvas{transition:none;}}
+</style>
+<script src="watcher.js?v=2"></script>
+</head>
+<body>
+<main>
+  <!-- The watcher, on its own: something on the ground is already looking back. -->
+  <div class="scene" id="scene">
+    <canvas id="watch" role="img" aria-label="A pixel-art eye scanning over dithered mountains"></canvas>
+    <div class="fade" aria-hidden="true"></div>
+  </div>
+  <footer>
+    <span>© FENGWYN · fw 2.0</span>
+    <a href="./">← back to fw 2.0</a>
+  </footer>
+</main>
+<script>
+(function () {
+  var c = document.getElementById('watch');
+  if (!window.WatcherArt || !c) return;
+  window.WatcherArt.create(c, { wrap: document.getElementById('scene'), palette: 'Cobalt', glitch: 'Occasional', trackCursor: true, resolution: 'Native' });
+  requestAnimationFrame(function () { requestAnimationFrame(function () { c.style.opacity = '1'; }); });
+})();
+</script>
+</body>
+</html>

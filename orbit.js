@@ -109,20 +109,14 @@
       const loop = (now) => {
         if (this.dead) return;
         this.raf = requestAnimationFrame(loop);
-        if (!this.vis || this.held) return;
+        if (!this.vis) return;
         const t = Math.max(0, (now - this.t0) / 1000);
-        // ~30 fps, with the same 31 ms gate as watcher.js. Gating at exactly 1/30 s
-        // sat right on the edge of two 60 Hz frames (33.3 ms), so frame-time jitter
-        // turned most steps into three frames: an uneven ~22 fps of 33/50 ms frames.
-        if (t - this.last < (this.reduced ? 0.6 : 0.031)) return;
+        if (t - this.last < (this.reduced ? 0.6 : 1 / 30)) return;
         this.last = t; this.frame(t);
       };
       this.raf = requestAnimationFrame(loop);
     }
     destroy() { this.dead = true; cancelAnimationFrame(this.raf); if (this.ro) this.ro.disconnect(); if (this.io) this.io.disconnect(); }
-    // Lets the host stop drawing while the canvas is hidden in a way the
-    // IntersectionObserver can't see, e.g. a fixed layer faded to opacity 0.
-    hold(on) { this.held = !!on; }
     setSat(x, y) { this.satCss = x == null ? null : { x, y }; }
     setGap(g) { this.gap = g || 32; if (this.t0) this.nextBurst = Math.min(this.nextBurst, (performance.now() - this.t0) / 1000 + this.gap); }
     setHex(h) { if (h) this.hex = h.replace(/[^0-9A-Fa-f]/g, '').toUpperCase(); }
