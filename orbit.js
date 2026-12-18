@@ -93,7 +93,6 @@
       this.calm = this.o.mood !== 'intercept';
       this.ctx = canvas.getContext('2d');
       this.P = { x: -1e4, y: -1e4, tx: -1e4, ty: -1e4, p: 0, on: false };
-      this.reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
       this.hex = (this.o.hex || HEX).replace(/[^0-9A-Fa-f]/g, '').toUpperCase();
       this.w = world();
       this.W = 0; this.H = 0; this.PX = 0; this.vis = true; this.hexI = 0;
@@ -118,11 +117,10 @@
         // frames 33.3 ms apart, right on that edge, and Firefox's frame times
         // jitter around it (16.1 / 17.1 ms), so most steps slipped to a third
         // frame: an uneven ~20 fps mix of 33 and 50 ms frames, read as choppy.
-        // Reduced motion keeps this frame rate too. It used to drop to one frame
-        // every 0.6 s, which looked like the page was lagging (Windows sets this
-        // preference whenever "Animation effects" is off). Glitch bursts, scan, roll
-        // and star tracing all play with reduced motion on; it only skips the
-        // shooting stars.
+        // prefers-reduced-motion changes nothing here: the frame rate, glitch bursts,
+        // scan, roll, shooting stars and star tracing all play as usual. It used to
+        // drop to one frame every 0.6 s and switch those effects off, which looked
+        // like lag on Windows (it is set whenever "Animation effects" is off).
         if (t - this.last < 0.031) return;
         this.last = t; this.frame(t);
       };
@@ -138,8 +136,7 @@
     setHex(h) { if (h) this.hex = h.replace(/[^0-9A-Fa-f]/g, '').toUpperCase(); }
     forceBurst() { this.force = true; if (this.burst) { this.burst.dur += 1.2; this.burst.strong = true; } else this.nextBurst = 0; }
     setHorizon(y) { if (y != null && this.hzCss != null && Math.abs(y - this.hzCss) < 3) return; this.hzCss = y; this.W = 0; this.resize(); }
-    // Star tracing follows the pointer in every mode, reduced motion included (as it
-    // does in the Sanctuary).
+    // Star tracing follows the pointer in every mode, reduced motion included.
     pointer(x, y) { const P = this.P; if (x == null) { P.on = false; return; } P.tx = x; P.ty = y; if (P.p < 0.05) { P.x = x; P.y = y; } P.on = true; }
     put(x, y, c) { if (x >= 0 && x < this.W && y >= 0 && y < this.H) this.buf[y * this.W + x] = c; }
     max(x, y, c) { if (x >= 0 && x < this.W && y >= 0 && y < this.H) { const i = y * this.W + x; if (rank(c) > rank(this.buf[i])) this.buf[i] = c; } }
@@ -406,7 +403,7 @@
         for (let k = 0; k < st.length; k++) { const s = st[k]; if (s.b < 0.28 || s.y >= lim[s.x] - 3) continue; const d = Math.hypot(s.x - px, s.y - py); if (d < bd) { bd = d; best = s; } }
         if (best && bd < RC * 0.6) { const c = pres > 0.5 ? PERI : COB; this.put(best.x - 3, best.y, c); this.put(best.x + 3, best.y, c); this.put(best.x, best.y - 3, c); this.put(best.x, best.y + 3, c); }
       }
-      if (calm && !this.reduced) {
+      if (calm) {
         if (!this.shoot && t > this.nextShoot) { const r = Math.random; this.shoot = { t0: t, x: W * (0.3 + r() * 0.65), y: H * (0.04 + r() * 0.28), vx: -(0.9 + r() * 0.6), vy: 0.35 + r() * 0.25 }; }
         const S = this.shoot;
         if (S) {
