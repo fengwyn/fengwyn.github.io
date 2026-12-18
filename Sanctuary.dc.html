@@ -29,7 +29,7 @@
     button{font:inherit;color:inherit;}
     ::selection{background:#1F3BFF;color:#E8E2CF;}
   </style>
-  <script src="sanctuary.js?v=3"></script>
+  <script src="sanctuary.js?v=4"></script>
 </helmet>
 <div ref="{{ rootRef }}" data-screen-label="Sanctuary" style="position:relative;min-height:100vh;background:#000;color:#A8B4F5;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:14px;line-height:1.7;">
   <canvas ref="{{ canvasRef }}" aria-hidden="true" style="position:fixed;left:0;top:0;z-index:0;display:block;image-rendering:pixelated;pointer-events:none;"></canvas>
@@ -155,7 +155,7 @@ class Component extends DCLogic {
   stopAnim(el) { const a = this.anim.get(el); if (a) { clearInterval(a); this.anim.delete(el); } }
   scramble(el, s, steps, ms) {
     this.stopAnim(el);
-    if (this.reduced) { this.setText(el, s); return; }
+    // The hex-to-text decode always plays, reduced motion or not: it is the page.
     const HX = '0123456789ABCDEF';
     let i = 0;
     const tick = () => {
@@ -171,7 +171,6 @@ class Component extends DCLogic {
   }
 
   componentDidMount() {
-    this.reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     const text = this.textRef.current;
     this.lines = Array.from(text.querySelectorAll('[data-cl]')).map((el) => { const en = el.textContent; return { el, en, hx: this.mask(en), on: true }; });
     this.fades = Array.from(text.querySelectorAll('[data-cl],[data-fade]'));

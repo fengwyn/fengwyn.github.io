@@ -59,14 +59,17 @@
         if (this.dead) return;
         this.raf = requestAnimationFrame(loop);
         const t = Math.max(0, (now - this.t0) / 1000);
-        if (t - this.last < (this.reduced ? 0.1 : 1 / 30)) return;
+        // ~30 fps in every mode, gated at 31 ms like orbit.js and the watcher: exactly
+        // 1/30 s sits on the edge of two 60 Hz frames, and frame-time jitter turned it
+        // into an uneven 20-30 fps. Reduced motion used to drop this to 10 fps.
+        if (t - this.last < 0.031) return;
         this.last = t; this.frame(t);
       };
       this.raf = requestAnimationFrame(loop);
     }
     destroy() { this.dead = true; cancelAnimationFrame(this.raf); window.removeEventListener('resize', this.onResize); }
     pointer(x, y) { const P = this.P; if (x == null) { P.on = false; return; } P.tx = x; P.ty = y; if (P.p < 0.05) { P.x = x; P.y = y; } P.on = true; }
-    setProgress(p) { this.pT = clamp01(p); if (this.reduced) this.p = this.pT; }
+    setProgress(p) { this.pT = clamp01(p); }
     setHot(i) { this.hot = i == null ? -1 : i; }
     setOpts(o) {
       if ('milky' in o && o.milky !== this.milky) { this.milky = o.milky; this.buildStatic(); }
@@ -271,7 +274,8 @@
       const buf = this.buf, P = this.P, PX = this.PX, sc = this.sc, nodes = this.nodes;
       P.x += (P.tx - P.x) * 0.3; P.y += (P.ty - P.y) * 0.3; P.p += ((P.on ? 1 : 0) - P.p) * 0.14;
       const dp = this.pT - this.p;
-      this.p += this.reduced ? dp : dp * 0.09;
+      // The constellation always draws in smoothly (reduced motion used to jump it).
+      this.p += dp * 0.09;
       if (Math.abs(this.pT - this.p) < 0.0005) this.p = this.pT;
       this.moving = Math.abs(dp) > 0.002 ? 1 : Math.max(0, this.moving - 0.08);
       buf.set(this.base);
