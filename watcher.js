@@ -15,7 +15,8 @@
   class Watcher {
     constructor(canvas, o) {
       this.cv = canvas; this.o = o || {}; this.wrap = this.o.wrap || canvas.parentNode;
-      this.rm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      // prefers-reduced-motion changes nothing here: the iris spin, gaze speed,
+      // glitches and particles all play as usual.
       this.t = 0; this.last = performance.now(); this.lastDraw = 0;
       this.ptr = { x: 0, y: 0, t: -99 };
       this.vis = true;
@@ -160,7 +161,7 @@
       const bl = this.bl;
       if (this.t > bl.start + bl.dur && this.t >= bl.next) { bl.start = this.t; bl.dur = 0.16 + Math.random() * 0.08; bl.next = this.t + (Math.random() < 0.2 ? bl.dur + 0.14 : 4.5 + Math.random() * 8); }
       this.updGaze(dt); this.updGlitch(); this.updParts(dt);
-      this.phi = (this.phi || 0) + dt * (this.rm ? 0.15 : 0.45 + 1.1 * this.gz.focus);
+      this.phi = (this.phi || 0) + dt * (0.45 + 1.1 * this.gz.focus);
       if (now - this.lastDraw < 31) return;
       this.lastDraw = now;
       this.draw();
@@ -194,7 +195,6 @@
         g.ty = (R() * 2 - 1) * 0.72; g.tp = (R() * 2 - 1) * 0.26 - 0.04;
         g.dur = 0.11 + Math.hypot(g.ty - g.fy, g.tp - g.fp) * 0.12; g.ease = 0; g.focus = 1;
       }
-      if (this.rm) g.dur *= 3;
       g.holdUntil = t + g.dur + (g.ease === 1 ? 0.3 + R() * 0.9 : 0.6 + R() * 1.9);
     }
 
@@ -212,7 +212,7 @@
     }
 
     updGlitch() {
-      const gl = this.gl, t = this.t, mode = this.rm ? 'Off' : (this.o.glitch || 'Occasional');
+      const gl = this.gl, t = this.t, mode = this.o.glitch || 'Occasional';
       if (mode === 'Off') { gl.active = false; return; }
       const rng = { Rare: [6, 11], Occasional: [2, 4.6], Constant: [0.2, 0.9] }[mode] || [2, 4.6];
       if (!gl.active) {
@@ -241,7 +241,7 @@
     }
 
     updParts(dt) {
-      if (this.rm || !this.emit.length) return;
+      if (!this.emit.length) return;
       const P = this.parts, s = this.W / 430;
       this.emitAcc += dt * 7;
       while (this.emitAcc > 1) {

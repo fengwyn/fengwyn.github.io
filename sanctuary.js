@@ -44,7 +44,6 @@
   class Sky {
     constructor(canvas, o) {
       this.cv = canvas; this.o = o || {}; this.ctx = canvas.getContext('2d');
-      this.reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
       this.hex = (this.o.hex || '536F6C692044656F20676C6F726961').replace(/[^0-9A-Fa-f]/g, '').toUpperCase();
       this.milky = this.o.milky !== false; this.shooting = this.o.shooting !== false; this.glyphsOn = this.o.glyphs !== false;
       this.P = { x: -1e4, y: -1e4, tx: -1e4, ty: -1e4, p: 0, on: false };
@@ -61,7 +60,9 @@
         const t = Math.max(0, (now - this.t0) / 1000);
         // ~30 fps in every mode, gated at 31 ms like orbit.js and the watcher: exactly
         // 1/30 s sits on the edge of two 60 Hz frames, and frame-time jitter turned it
-        // into an uneven 20-30 fps. Reduced motion used to drop this to 10 fps.
+        // into an uneven 20-30 fps. prefers-reduced-motion changes nothing in the sky:
+        // twinkle, beacon, glyph drift and shooting stars all play (it used to stop
+        // them and drop this to 10 fps).
         if (t - this.last < 0.031) return;
         this.last = t; this.frame(t);
       };
@@ -246,11 +247,11 @@
       const lit = this.p >= LIT[i], hot = i === this.hot;
       let near = 0;
       if (pres > 0.02) { const d = Math.hypot(n.x - px, n.y - py); if (d < RC) near = (1 - d / RC) * pres; }
-      const tw = this.reduced ? 0 : Math.sin(t * 0.8 + i * 1.9);
+      const tw = Math.sin(t * 0.8 + i * 1.9);
       // Beacon: a slow blink that walks around the constellation so the nodes read
       // as clickable. Cubed so it reads as a blink rather than a throb, and yielded
-      // entirely to hover and to prefers-reduced-motion.
-      const b = this.reduced || hot ? 0 : Math.max(0, Math.sin(t * 1.5 - i * 0.7));
+      // entirely to hover.
+      const b = hot ? 0 : Math.max(0, Math.sin(t * 1.5 - i * 0.7));
       const beat = b * b * b;
       let arm = lit ? 2 : 1;
       if (lit && tw > 0.55) arm++;
@@ -299,11 +300,11 @@
       if (this.glyphsOn && this.glyphs) {
         const on = pres > 0.02, mx = on ? (px - W / 2) / (W / 2) : 0, my = on ? (py - H / 2) / (H / 2) : 0;
         for (const g of this.glyphs) {
-          const o = this.reduced ? 0 : Math.sin(t * g.sp * TAU + g.ph) * g.amp;
+          const o = Math.sin(t * g.sp * TAU + g.ph) * g.amp;
           this.glyph(g, Math.round(g.x + (g.dir ? 0 : o) + mx * g.dp * 3 * pres), Math.round(g.y + (g.dir ? o : 0) + my * g.dp * 2 * pres));
         }
       }
-      if (this.shooting && !this.reduced) {
+      if (this.shooting) {
         if (!this.shoot && t > this.nextShoot) { const r = Math.random; this.shoot = { t0: t, x: W * (0.15 + r() * 0.8), y: H * (0.04 + r() * 0.4), vx: (0.9 + r() * 0.6) * (r() < 0.5 ? -1 : 1), vy: 0.35 + r() * 0.25 }; }
         const S = this.shoot;
         if (S) {
