@@ -118,7 +118,11 @@
         // frames 33.3 ms apart, right on that edge, and Firefox's frame times
         // jitter around it (16.1 / 17.1 ms), so most steps slipped to a third
         // frame: an uneven ~20 fps mix of 33 and 50 ms frames, read as choppy.
-        if (t - this.last < (this.reduced ? 0.6 : 0.031)) return;
+        // Reduced motion keeps this frame rate too. It used to drop to one frame
+        // every 0.6 s, which looked like the page was lagging (Windows sets this
+        // preference whenever "Animation effects" is off); the calm mode already
+        // comes from skipping the glitch bursts, scan, roll and shooting stars.
+        if (t - this.last < 0.031) return;
         this.last = t; this.frame(t);
       };
       this.raf = requestAnimationFrame(loop);
