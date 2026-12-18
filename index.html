@@ -815,7 +815,7 @@ class Component extends DCLogic {
   }
   stream() {
     clearTimeout(this.logT);
-    if (this.reduced || this.props.typedStages === false) return;
+    if (this.props.typedStages === false) return;
     const next = () => {
       this.logT = setTimeout(() => {
         if (this.dead) return;
@@ -900,19 +900,14 @@ class Component extends DCLogic {
     this.sess(); this.ent();
     const pin = body.querySelector('[data-pin]');
     boot.style.display = ''; if (pin) pin.style.display = '';
-    const lines = Array.from(body.querySelectorAll('[data-ln]')), all = this.reduced;
+    // The typed boot log is core to the page, so it plays with reduced motion too.
+    const lines = Array.from(body.querySelectorAll('[data-ln]'));
     lines.forEach((el) => {
-      el.style.visibility = all ? '' : 'hidden';
-      const ld = el.querySelector('[data-lead]'); if (ld) ld.style.transform = all ? '' : 'scaleX(0)';
-      const st = el.querySelector('[data-st]'); if (st) st.style.visibility = all ? '' : 'hidden';
+      el.style.visibility = 'hidden';
+      const ld = el.querySelector('[data-lead]'); if (ld) ld.style.transform = 'scaleX(0)';
+      const st = el.querySelector('[data-st]'); if (st) st.style.visibility = 'hidden';
     });
-    if (prompt) prompt.style.visibility = all ? '' : 'hidden';
-    if (all) {
-      let rt = 0.2561;
-      this.boot2().forEach(([sys, msg, st]) => { rt += 0.02 + this.pool.f() * 0.07; this.log(sys, msg, st, null, rt); });
-      this.t0 = performance.now() - rt * 1000; this.booted = true;
-      return;
-    }
+    if (prompt) prompt.style.visibility = 'hidden';
     const at = (ms, fn) => this.timers.push(setTimeout(fn, ms));
     // printed timestamps follow real elapsed time, so the clock matches the pacing
     const stamp = (ms) => ms / 1000 + this.pool.f() * 0.0009;

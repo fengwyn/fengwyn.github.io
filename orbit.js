@@ -120,8 +120,8 @@
         // frame: an uneven ~20 fps mix of 33 and 50 ms frames, read as choppy.
         // Reduced motion keeps this frame rate too. It used to drop to one frame
         // every 0.6 s, which looked like the page was lagging (Windows sets this
-        // preference whenever "Animation effects" is off); the calm mode already
-        // comes from skipping the glitch bursts, scan, roll and shooting stars.
+        // preference whenever "Animation effects" is off); the calm mode comes from
+        // skipping the glitch bursts, scan, roll, shooting stars and pointer tracing.
         if (t - this.last < 0.031) return;
         this.last = t; this.frame(t);
       };
@@ -137,7 +137,9 @@
     setHex(h) { if (h) this.hex = h.replace(/[^0-9A-Fa-f]/g, '').toUpperCase(); }
     forceBurst() { this.force = true; if (this.burst) { this.burst.dur += 1.2; this.burst.strong = true; } else this.nextBurst = 0; }
     setHorizon(y) { if (y != null && this.hzCss != null && Math.abs(y - this.hzCss) < 3) return; this.hzCss = y; this.W = 0; this.resize(); }
-    pointer(x, y) { const P = this.P; if (x == null) { P.on = false; return; } P.tx = x; P.ty = y; if (P.p < 0.05) { P.x = x; P.y = y; } P.on = true; }
+    // Reduced motion: no star tracing after the pointer (the glitch bursts, scan, roll
+    // and shooting stars are off there too).
+    pointer(x, y) { const P = this.P; if (x == null || this.reduced) { P.on = false; return; } P.tx = x; P.ty = y; if (P.p < 0.05) { P.x = x; P.y = y; } P.on = true; }
     put(x, y, c) { if (x >= 0 && x < this.W && y >= 0 && y < this.H) this.buf[y * this.W + x] = c; }
     max(x, y, c) { if (x >= 0 && x < this.W && y >= 0 && y < this.H) { const i = y * this.W + x; if (rank(c) > rank(this.buf[i])) this.buf[i] = c; } }
 
