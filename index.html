@@ -519,7 +519,6 @@ class Component extends DCLogic {
   ];
 
   componentDidMount() {
-    this.reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     window.FW_POOL = this.pool;
     this.secs = Array.from(this.rootRef.current.querySelectorAll('[data-stage]'));
     this.prepStages();
@@ -888,7 +887,7 @@ class Component extends DCLogic {
     card.setAttribute('data-open', '1');
     card.style.gridColumn = '1 / -1'; card.style.borderColor = '#1F3BFF';
     btn.textContent = 'collapse'; btn.setAttribute('aria-expanded', 'true');
-    if (!this.reduced) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
   playBoot() {
@@ -900,7 +899,9 @@ class Component extends DCLogic {
     this.sess(); this.ent();
     const pin = body.querySelector('[data-pin]');
     boot.style.display = ''; if (pin) pin.style.display = '';
-    // The typed boot log is core to the page, so it plays with reduced motion too.
+    // Text animations (this boot log, the stage notes, the live log) are core to the
+    // page, so they play the same with reduced motion on. Reduced motion only drops
+    // the star tracing and glitch effects in orbit.js.
     const lines = Array.from(body.querySelectorAll('[data-ln]'));
     lines.forEach((el) => {
       el.style.visibility = 'hidden';
@@ -932,7 +933,7 @@ class Component extends DCLogic {
   }
 
   prepStages() {
-    if (this.reduced || this.props.typedStages === false) return;
+    if (this.props.typedStages === false) return;
     this.secs.forEach((s) => s.querySelectorAll('[data-seq]').forEach((el) => {
       el.style.visibility = 'hidden';
       const c = el.querySelector('[data-cmd]'); if (c) c.style.maxWidth = '0ch';
@@ -944,7 +945,7 @@ class Component extends DCLogic {
 
     if (this.seen[sec.id]) return;
     this.seen[sec.id] = 1;
-    if (this.reduced || this.props.typedStages === false) return;
+    if (this.props.typedStages === false) return;
     const at = (ms, fn) => this.stageT.push(setTimeout(fn, ms));
     let t = 80;
     sec.querySelectorAll('[data-seq]').forEach((el) => {
@@ -1020,7 +1021,7 @@ class Component extends DCLogic {
     const el = id === 'top' ? this.heroRef.current : this.rootRef.current.querySelector('#' + id);
     if (!el) return;
     const y = el.getBoundingClientRect().top + window.scrollY - (id === 'top' ? 0 : 40);
-    window.scrollTo({ top: Math.max(0, y), behavior: this.reduced ? 'auto' : 'smooth' });
+    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
   }
   clear() {
     const b = this.bootRef.current, o = this.outRef.current, body = this.bodyRef.current;
