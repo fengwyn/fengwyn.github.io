@@ -31,7 +31,7 @@
     }
   </style>
   <script src="creed.js"></script>
-  <script src="orbit.js?v=13"></script>
+  <script src="orbit.js?v=14"></script>
   <script src="diagrams.js?v=1"></script>
 </helmet>
 <div ref="{{ rootRef }}" style="position:relative;min-height:100vh;background:#000;color:#A8B4F5;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:clamp(12px,0.95vw,14px);line-height:1.7;">
@@ -900,8 +900,8 @@ class Component extends DCLogic {
     const pin = body.querySelector('[data-pin]');
     boot.style.display = ''; if (pin) pin.style.display = '';
     // Text animations (this boot log, the stage notes, the live log) are core to the
-    // page, so they play the same with reduced motion on. Reduced motion only drops
-    // the glitch effects in orbit.js; star tracing stays on.
+    // page, so they play the same with reduced motion on. So do the glitch effects
+    // and star tracing in orbit.js.
     const lines = Array.from(body.querySelectorAll('[data-ln]'));
     lines.forEach((el) => {
       el.style.visibility = 'hidden';

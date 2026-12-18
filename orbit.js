@@ -120,8 +120,9 @@
         // frame: an uneven ~20 fps mix of 33 and 50 ms frames, read as choppy.
         // Reduced motion keeps this frame rate too. It used to drop to one frame
         // every 0.6 s, which looked like the page was lagging (Windows sets this
-        // preference whenever "Animation effects" is off); the calm mode comes from
-        // skipping the glitch bursts, scan, roll and shooting stars.
+        // preference whenever "Animation effects" is off). Glitch bursts, scan, roll
+        // and star tracing all play with reduced motion on; it only skips the
+        // shooting stars.
         if (t - this.last < 0.031) return;
         this.last = t; this.frame(t);
       };
@@ -138,8 +139,7 @@
     forceBurst() { this.force = true; if (this.burst) { this.burst.dur += 1.2; this.burst.strong = true; } else this.nextBurst = 0; }
     setHorizon(y) { if (y != null && this.hzCss != null && Math.abs(y - this.hzCss) < 3) return; this.hzCss = y; this.W = 0; this.resize(); }
     // Star tracing follows the pointer in every mode, reduced motion included (as it
-    // does in the Sanctuary); reduced motion only drops the glitch bursts, scan, roll
-    // and shooting stars.
+    // does in the Sanctuary).
     pointer(x, y) { const P = this.P; if (x == null) { P.on = false; return; } P.tx = x; P.ty = y; if (P.p < 0.05) { P.x = x; P.y = y; } P.on = true; }
     put(x, y, c) { if (x >= 0 && x < this.W && y >= 0 && y < this.H) this.buf[y * this.W + x] = c; }
     max(x, y, c) { if (x >= 0 && x < this.W && y >= 0 && y < this.H) { const i = y * this.W + x; if (rank(c) > rank(this.buf[i])) this.buf[i] = c; } }
@@ -250,7 +250,7 @@
     }
 
     updBurst(t) {
-      if (this.calm || this.reduced) return null;
+      if (this.calm) return null;
       let B = this.burst;
       if (B && t - B.t0 > B.dur) { this.burst = B = null; this.nextBurst = t + this.gap * (0.65 + Math.random() * 0.7); if (this.o.onBurst) this.o.onBurst(false); }
       if (!B && t > this.nextBurst) {
@@ -273,33 +273,31 @@
 
     post(t, B) {
       const W = this.W, H = this.H, N = W * H, buf = this.buf, row = this.row, r = Math.random;
-      if (!this.reduced) {
-        if (!this.scan && t > this.nextScan) this.scan = { t0: t, dur: 1.3 };
-        const S = this.scan;
-        if (S) {
-          const e = (t - S.t0) / S.dur;
-          if (e >= 1) { this.scan = null; this.nextScan = t + Math.max(9, this.gap * 0.5) + r() * 6; }
-          else {
-            const yy = Math.floor(e * (H + 12)) - 6;
-            for (let y = Math.max(0, yy - 7); y <= Math.min(H - 1, yy + 1); y++) {
-              const o = y * W;
-              if (y < yy - 1) { const dx = (yy - y) & 1 ? 1 : 2; row.set(buf.subarray(o, o + W)); for (let x = 0; x < W; x++) buf[o + x] = row[(x - dx + W) % W]; continue; }
-              for (let x = 0; x < W; x++) { const c = buf[o + x]; buf[o + x] = c === DEEP ? COB : c === COB ? PERI : c === PERI ? BONE : c === K && y === yy && (x & 1) === 0 ? DEEP : c; }
-            }
+      if (!this.scan && t > this.nextScan) this.scan = { t0: t, dur: 1.3 };
+      const S = this.scan;
+      if (S) {
+        const e = (t - S.t0) / S.dur;
+        if (e >= 1) { this.scan = null; this.nextScan = t + Math.max(9, this.gap * 0.5) + r() * 6; }
+        else {
+          const yy = Math.floor(e * (H + 12)) - 6;
+          for (let y = Math.max(0, yy - 7); y <= Math.min(H - 1, yy + 1); y++) {
+            const o = y * W;
+            if (y < yy - 1) { const dx = (yy - y) & 1 ? 1 : 2; row.set(buf.subarray(o, o + W)); for (let x = 0; x < W; x++) buf[o + x] = row[(x - dx + W) % W]; continue; }
+            for (let x = 0; x < W; x++) { const c = buf[o + x]; buf[o + x] = c === DEEP ? COB : c === COB ? PERI : c === PERI ? BONE : c === K && y === yy && (x & 1) === 0 ? DEEP : c; }
           }
         }
-        if (!this.roll && !B && t > this.nextRoll) this.roll = { t0: t, dur: 0.42 };
-        const RL = this.roll;
-        if (RL) {
-          const e = (t - RL.t0) / RL.dur;
-          if (e >= 1) { this.roll = null; this.nextRoll = t + this.gap * 2 + r() * this.gap; }
-          else {
-            const off = Math.floor(H * 0.6 * e) % H;
-            this.tmp.set(buf);
-            for (let y = 0; y < H; y++) { const s = (y + off) % H; buf.set(this.tmp.subarray(s * W, s * W + W), y * W); }
-            const seam = (H - off) % H;
-            for (let y = seam; y < Math.min(H, seam + 2); y++) for (let x = 0; x < W; x++) buf[y * W + x] = x % 3 === 0 ? DEEP : K;
-          }
+      }
+      if (!this.roll && !B && t > this.nextRoll) this.roll = { t0: t, dur: 0.42 };
+      const RL = this.roll;
+      if (RL) {
+        const e = (t - RL.t0) / RL.dur;
+        if (e >= 1) { this.roll = null; this.nextRoll = t + this.gap * 2 + r() * this.gap; }
+        else {
+          const off = Math.floor(H * 0.6 * e) % H;
+          this.tmp.set(buf);
+          for (let y = 0; y < H; y++) { const s = (y + off) % H; buf.set(this.tmp.subarray(s * W, s * W + W), y * W); }
+          const seam = (H - off) % H;
+          for (let y = seam; y < Math.min(H, seam + 2); y++) for (let x = 0; x < W; x++) buf[y * W + x] = x % 3 === 0 ? DEEP : K;
         }
       }
       const sn = (N * (t < 1.5 ? 0.06 * (1 - t / 1.5) : 0.0007)) | 0;
